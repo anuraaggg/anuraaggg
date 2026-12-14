@@ -1,4 +1,4 @@
-name: Generate Skyline
+name: Generate Aurora
 
 on:
   schedule:
@@ -18,27 +18,27 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Draw skyline
+      - name: Draw aurora
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/skyline.py
+        run: python scripts/aurora.py
 
       - name: Push to output branch
         run: |
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
 
-          cp dist/skyline.svg /tmp/skyline.svg
+          cp dist/aurora.svg /tmp/aurora.svg
 
           git fetch origin
           git checkout -B output origin/output 2>/dev/null || git checkout -B output
 
           mkdir -p dist
-          cp /tmp/skyline.svg dist/skyline.svg
+          cp /tmp/aurora.svg dist/aurora.svg
 
-          git add dist/skyline.svg
-          git commit -m "Update skyline [skip ci]" || echo "No changes to commit"
+          git add dist/aurora.svg
+          git commit -m "Update aurora [skip ci]" || echo "No changes to commit"
           git push origin output --force
 
       - name: Purge jsdelivr cache
-        run: curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/skyline.svg"
+        run: curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/aurora.svg"
