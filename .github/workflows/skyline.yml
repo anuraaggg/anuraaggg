@@ -1,4 +1,4 @@
-name: Generate Constellation
+name: Generate Skyline
 
 on:
   schedule:
@@ -14,258 +14,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: "3.x"
 
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Create folders
-        run: mkdir -p dist scripts
-
-      - name: Create Constellation Script
-        run: |
-          cat << 'EOF' > scripts/constellation.py
-          import requests
-          import os
-          import math
-          import random
-          from datetime import datetime
-
-          USERNAME = "anuraaggg"
-          TOKEN = os.environ["GITHUB_TOKEN"]
-
-          query = """
-          query($login: String!) {
-            user(login: $login) {
-              contributionsCollection {
-                contributionCalendar {
-                  weeks {
-                    contributionDays {
-                      contributionCount
-                      date
-                    }
-                  }
-                }
-              }
-            }
-          }
-          """
-
-          headers = {"Authorization": f"Bearer {TOKEN}"}
-          response = requests.post(
-              "https://api.github.com/graphql",
-              json={"query": query, "variables": {"login": USERNAME}},
-              headers=headers
-          )
-          data = response.json()
-          weeks = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-
-          days = []
-          for week in weeks:
-              for day in week["contributionDays"]:
-                  days.append(day)
-
-          WIDTH = 900
-          HEIGHT = 400
-          PADDING = 40
-
-          active_days = [d for d in days if d["contributionCount"] > 0]
-          inactive_days = [d for d in days if d["contributionCount"] == 0]
-
-          def seeded_pos(seed_str):
-              r = random.Random(seed_str)
-              x = r.uniform(PADDING, WIDTH - PADDING)
-              y = r.uniform(PADDING, HEIGHT - PADDING)
-              return x, y
-
-          stars = []
-          for day in active_days:
-              x, y = seeded_pos(day["date"])
-              count = day["contributionCount"]
-              stars.append((x, y, count, day["date"]))
-
-          bg_stars = []
-          sample = random.Random(99).sample(inactive_days, min(80, len(inactive_days)))
-          for day in sample:
-              x, y = seeded_pos(day["date"] + "_bg")
-              bg_stars.append((x, y, day["date"]))
-
-          CONNECT_DIST = 80
-          lines = []
-          seen = set()
-          for i, (x1, y1, c1, d1) in enumerate(stars):
-              neighbors = []
-              for j, (x2, y2, c2, d2) in enumerate(stars):
-                  if i == j:
-                      continue
-                  dist = math.sqrt((x2 - x1)**2 + (y2 - y1)**2)
-                  if dist < CONNECT_DIST:
-                      neighbors.append((dist, j))
-              neighbors.sort()
-              for _, j in neighbors[:2]:
-                  key = (min(i,j), max(i,j))
-                  if key not in seen:
-                      seen.add(key)
-                      lines.append((i, j))
-
-          def star_shape(cx, cy, outer_r, inner_r, points=4):
-              path = []
-              for i in range(points * 2):
-                  angle = math.pi * i / points - math.pi / 2
-                  r = outer_r if i % 2 == 0 else inner_r
-                  x = cx + r * math.cos(angle)
-                  y = cy + r * math.sin(angle)
-                  path.append(f"{'M' if i == 0 else 'L'}{x:.2f},{y:.2f}")
-              path.append("Z")
-              return " ".join(path)
-
-          timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
-
-          svg = f'''<svg width="{WIDTH}" height="{HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-          <!-- generated: {timestamp} -->
-          <defs>
-            <radialGradient id="bggrad" cx="50%" cy="40%" r="60%">
-              <stop offset="0%" style="stop-color:#111111;stop-opacity:1" />
-              <stop offset="100%" style="stop-color:#000000;stop-opacity:1" />
-            </radialGradient>
-
-            <filter id="glow_strong" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur stdDeviation="1.8" result="blur"/>
-              <feColorMatrix type="matrix"
-                values="0.85 0 0.15 0 0.05
-                        0.85 0 0.15 0 0.05
-                        1    0 0    0 0
-                        0    0 0    1 0" result="blueshifted"/>
-              <feMerge>
-                <feMergeNode in="blueshifted"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-
-            <filter id="glow_soft" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="1.2" result="blur"/>
-              <feColorMatrix type="matrix"
-                values="0.85 0 0.15 0 0.03
-                        0.85 0 0.15 0 0.03
-                        1    0 0    0 0
-                        0    0 0    1 0" result="blueshifted"/>
-              <feMerge>
-                <feMergeNode in="blueshifted"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-
-            <filter id="glow_tiny" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="0.6" result="blur"/>
-              <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-          </defs>
-
-          <rect width="100%" height="100%" fill="url(#bggrad)"/>
-          '''
-
-          # Background faint stars
-          for x, y, date in bg_stars:
-              r = random.Random(date + "bg")
-              size = r.uniform(0.5, 1.2)
-              op = round(r.uniform(0.03, 0.1), 2)
-              low_op = round(op * 0.3, 2)
-              dur = round(r.uniform(3.0, 7.0), 2)
-              path = star_shape(x, y, size, size * 0.35)
-              svg += f'''<path d="{path}" fill="white" opacity="{op}" filter="url(#glow_tiny)">
-                <animate attributeName="opacity" values="{op};{low_op};{op}" dur="{dur}s" repeatCount="indefinite"/>
-              </path>\n'''
-
-          # Constellation lines
-          for i, j in lines:
-              x1, y1, c1, _ = stars[i]
-              x2, y2, c2, _ = stars[j]
-              svg += f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#aaccff" stroke-width="0.4" opacity="0.08"/>\n'
-
-          # Active stars
-          for x, y, count, date in stars:
-              r = random.Random(date)
-              outer = round(min(6.0, 2.0 + count * 0.35), 2)
-              inner = round(outer * 0.25, 2)
-              opacity = round(min(0.5, 0.2 + count * 0.03), 2)
-              low_op = round(opacity * 0.3, 2)
-              mid_op = round(opacity * 0.65, 2)
-              dur = round(r.uniform(2.0, 5.0), 2)
-              dur2 = round(dur * 0.6, 2)
-
-              if count >= 8:
-                  color = "#ffffff"
-                  core = "#ffffff"
-              elif count >= 5:
-                  color = "#ddeeff"
-                  core = "#ffffff"
-              elif count >= 3:
-                  color = "#aaccff"
-                  core = "#ddeeff"
-              else:
-                  color = "#7799cc"
-                  core = "#aabbdd"
-
-              glow_filter = "glow_strong" if count >= 3 else "glow_soft"
-              path = star_shape(x, y, outer, inner)
-
-              # very faint halo
-              halo_path = star_shape(x, y, outer * 1.3, inner * 1.3)
-              svg += f'''<path d="{halo_path}" fill="#aaccff" opacity="0.02" filter="url(#glow_strong)">
-                <animate attributeName="opacity" values="0.01;0.04;0.01" dur="{dur}s" repeatCount="indefinite"/>
-              </path>\n'''
-
-              # main sparkle star
-              svg += f'''<path d="{path}" fill="{color}" opacity="{opacity}" filter="url(#{glow_filter})">
-                <animate attributeName="opacity" values="{low_op};{opacity};{mid_op};{opacity};{low_op}" dur="{dur}s" repeatCount="indefinite"/>
-                <animateTransform attributeName="transform" type="rotate"
-                  values="0 {x:.1f} {y:.1f};10 {x:.1f} {y:.1f};0 {x:.1f} {y:.1f};-10 {x:.1f} {y:.1f};0 {x:.1f} {y:.1f}"
-                  dur="{dur2}s" repeatCount="indefinite"/>
-              </path>\n'''
-
-              # subtle core dot
-              svg += f'''<circle cx="{x:.1f}" cy="{y:.1f}" r="{round(inner,2)}" fill="{core}" opacity="{round(opacity*0.5,2)}">
-                <animate attributeName="opacity" values="{round(low_op*0.5,2)};{round(mid_op*0.5,2)};{round(low_op*0.5,2)}" dur="{dur2}s" repeatCount="indefinite"/>
-              </circle>\n'''
-
-          svg += "</svg>"
-
-          with open("dist/constellation.svg", "w") as f:
-              f.write(svg)
-
-          print(f"Done! {len(stars)} stars, {len(bg_stars)} bg stars, {len(lines)} lines.")
-          EOF
-
-      - name: Run script
+      - name: Draw skyline
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/constellation.py
+        run: python scripts/skyline.py
 
-      - name: Commit and push
+      - name: Push to output branch
         run: |
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
 
-          cp dist/constellation.svg /tmp/constellation.svg
+          cp dist/skyline.svg /tmp/skyline.svg
 
           git fetch origin
           git checkout -B output origin/output 2>/dev/null || git checkout -B output
 
           mkdir -p dist
-          cp /tmp/constellation.svg dist/constellation.svg
+          cp /tmp/skyline.svg dist/skyline.svg
 
-          git add dist/constellation.svg
-          git status
-          git commit -m "Update constellation [skip ci]" || echo "No changes to commit"
+          git add dist/skyline.svg
+          git commit -m "Update skyline [skip ci]" || echo "No changes to commit"
           git push origin output --force
 
       - name: Purge jsdelivr cache
-        run: |
-          curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/constellation.svg"
-          echo "jsdelivr cache purged"
+        run: curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/skyline.svg"
