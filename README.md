@@ -3,11 +3,6 @@
 <p align="center"><i>I like figuring out what's worth building, then building it.</i></p>
 
 <p align="center">
-  <a href="https://anuraagshankar.dev">Portfolio</a> ·
-  <a href="https://linkedin.com/in/anuraag-shankar03">LinkedIn</a>
-</p>
-
-<p align="center">
   <img alt="Skyline of my GitHub contributions" src="https://cdn.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/skyline.svg" />
 </p>
 
