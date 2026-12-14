@@ -1,4 +1,4 @@
-name: Generate Lava Lamps
+name: Generate Constellation
 
 on:
   schedule:
@@ -18,27 +18,27 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Draw lava lamps
+      - name: Draw constellation
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/lava.py
+        run: python scripts/constellation.py
 
       - name: Push to output branch
         run: |
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
 
-          cp dist/lava.svg /tmp/lava.svg
+          cp dist/constellation.svg /tmp/constellation.svg
 
           git fetch origin
           git checkout -B output origin/output 2>/dev/null || git checkout -B output
 
           mkdir -p dist
-          cp /tmp/lava.svg dist/lava.svg
+          cp /tmp/constellation.svg dist/constellation.svg
 
-          git add dist/lava.svg
-          git commit -m "Update lava lamps [skip ci]" || echo "No changes to commit"
+          git add dist/constellation.svg
+          git commit -m "Update constellation [skip ci]" || echo "No changes to commit"
           git push origin output --force
 
       - name: Purge jsdelivr cache
-        run: curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/lava.svg"
+        run: curl -s "https://purge.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/constellation.svg"
