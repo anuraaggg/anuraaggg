@@ -3,7 +3,7 @@
 <p align="center"><i>I like figuring out what's worth building, then building it.</i></p>
 
 <p align="center">
-  <img alt="Skyline of my GitHub contributions" src="https://cdn.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/skyline.svg" />
+  <img alt="Northern lights drawn from my GitHub contributions" src="https://cdn.jsdelivr.net/gh/anuraaggg/anuraaggg@output/dist/aurora.svg" />
 </p>
 
-<p align="center"><sub>Each building is a week of code. Taller means more commits, lit windows are days I shipped.</sub></p>
+<p align="center"><sub>Northern lights drawn from a year of my commits. They reach higher in busy weeks.</sub></p>
